@@ -1,8 +1,10 @@
 ---
 import Tile from '../game/tile.astro'
+import {getCategories} from '../game/categories'
 ---
 
 <main>
+	{getCategories().map((item) => <Tile {...item}/>)}
 </main>
 
 <script>
