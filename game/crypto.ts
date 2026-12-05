@@ -31,8 +31,11 @@ import {bls12_381} from '@noble/curves/bls12-381.js'
 
 // BLS12-381 provides two elliptic-curve groups (G1 and G2)
 // and a bilinear pairing that maps their elements into Gt.
+// see: https://paulmillr.com/noble/
 const {G1, G2} = bls12_381
 const {Fp12} = bls12_381.fields
+
+const encoder = new TextEncoder()
 
 // An encrypted item contains one point from each group.
 interface Token
@@ -80,9 +83,7 @@ export class CategoryKey
 }
 
 /**
- * Associate a public item with a secret category key.
- * 
- * Mathematically:
+ * Associate a public item with a secret category key:
  *     T(item, category) = (H1(item)^k, H2(item)^k)
  */
 export function encrypt(item: string, key: CategoryKey): SerializedToken
@@ -102,7 +103,7 @@ export function encrypt(item: string, key: CategoryKey): SerializedToken
  *     e(H1(a)^k, H2(b)) * e(H1(b), H2(a)^k)
  * 
  * Bilinearity means that both terms contain the same
- * category exponent. Their product is independent of
+ * category exponent, thus their product is independent of
  * the order of a and b.
  */
 export function combine(serializedToken: SerializedToken, item: string): Combined
@@ -124,21 +125,21 @@ export function compare(a: Combined, b: Combined): boolean
 	return Fp12.eql(a, b)
 }
 
-function serializeToken(token: Token): SerializedToken {
+function serializeToken(token: Token): SerializedToken
+{
 	const g1 = toBase64(token.g1.toBytes(true))
 	const g2 = toBase64(token.g2.toBytes(true))
 	return `${g1} ${g2}`
 }
 
-function deserializeToken(serialized: SerializedToken): Token {
+function deserializeToken(serialized: SerializedToken): Token
+{
 	const [g1, g2] = serialized.split(' ')
 	return {
 		g1: G1.Point.fromBytes(fromBase64(g1)),
 		g2: G2.Point.fromBytes(fromBase64(g2)),
 	}
 }
-
-const encoder = new TextEncoder()
 
 function hashItem(item: string)
 {
@@ -157,4 +158,76 @@ function toBase64(bytes: Uint8Array)
 function fromBase64(value: string)
 {
 	return Uint8Array.from(atob(value), (char) => char.charCodeAt(0))
+}
+
+
+/**
+ * Encrypt a category name using a collection of item labels. The resulting envelope
+ * can be decrypted by supplying the same collection of labels in any order.
+ */
+export async function encryptCategoryName(name: string, items: string[])
+{
+	const payload = encoder.encode(name)
+	const password = await deriveCategoryKey(items)
+
+	// AES-GCM requires a unique, unpredictable initialization vector for each encryption
+	const iv = crypto.getRandomValues(new Uint8Array(12))
+	const config = {name: 'AES-GCM', iv}
+	const ciphertext = await crypto.subtle.encrypt(config, password, payload)
+
+	return {
+		iv: toBase64(iv),
+		ciphertext: toBase64(new Uint8Array(ciphertext)),
+	}
+}
+
+/**
+ * Attempt to decrypt a category name using a collection of item labels.
+ */
+export async function decryptCategoryName(envelope: {iv: string, ciphertext: string}, items: string[])
+{
+	try
+	{
+		const payload = fromBase64(envelope.ciphertext)
+		const password = await deriveCategoryKey(items)
+
+		const config = {name: 'AES-GCM', iv: fromBase64(envelope.iv)}
+		const plaintext = await crypto.subtle.decrypt(config, password, payload)
+
+		return new TextDecoder().decode(plaintext)
+	}
+	catch (ex)
+	{
+		// AES-GCM authentication fails when the key is incorrect
+		// or the envelope has been corrupted
+		return false
+	}
+}
+
+/**
+ * Derive a 256-bit encryption key from a collection of (unsorted) item labels.
+ */
+async function deriveCategoryKey(items: string[])
+{
+	const itemData = encoder.encode(JSON.stringify([...items].sort((a, b) =>
+		a < b ? -1 : a > b ? 1 : 0
+	)))
+
+	// SHA-256 produces a deterministic digest of the sorted labels
+	const digest = await crypto.subtle.digest('SHA-256', itemData)
+	const material = await crypto.subtle.importKey('raw', digest, 'HKDF', false, ['deriveKey'])
+
+	// HKDF then derives a key suitable for AES-GCM
+	const keyConfig = {
+		name: 'AES-GCM',
+		length: 256,
+	}
+	const algorithm = {
+		name: 'HKDF',
+		hash: 'SHA-256',
+		salt: new Uint8Array(32),
+		info: encoder.encode('puzzle-category-v1'),
+	}
+
+	return crypto.subtle.deriveKey(algorithm, material, keyConfig, false, ['encrypt', 'decrypt'])
 }
