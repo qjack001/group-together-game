@@ -88,6 +88,4 @@ const categories =
 		'poker',
 		'president',
 	],
-
-	
 }
