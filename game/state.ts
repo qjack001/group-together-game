@@ -6,7 +6,7 @@ export interface GameState
 	categories: SecretCategory[]
 }
 
-export function merge(button: HTMLButtonElement, state: GameState)
+export async function merge(button: HTMLButtonElement, state: GameState)
 {
 	if (state.selected === false)
 	{
@@ -30,6 +30,7 @@ export function merge(button: HTMLButtonElement, state: GameState)
 
 	if (match) {
 		mergeTiles(button, state.selected)
+		await checkCompletion(state.categories)
 	}
 
 	return deselect(button, state)
@@ -41,6 +42,28 @@ function mergeTiles(a: HTMLButtonElement, b: HTMLButtonElement)
 	a.dataset.count = `${(Number.parseInt(a.dataset.count) + Number.parseInt(b.dataset.count))}`
 	b.classList.add('removed')
 	b.disabled = true
+}
+
+async function checkCompletion(categories: SecretCategory[])
+{
+	const completed = document.querySelector('button[data-count="8"]:not(.completed)') as HTMLButtonElement
+	const labels = `${completed?.innerText}`.split(', ')
+
+	if (!completed || labels.length != 8)
+	{
+		return
+	}
+
+	for (const category of categories)
+	{
+		const name = await decryptCategoryName(category, labels)
+		if (name)
+		{
+			completed.innerText = name
+			completed.classList.add('completed')
+			return
+		}
+	}
 }
 
 function select(button: HTMLButtonElement, state: GameState)
