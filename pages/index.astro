@@ -1,0 +1,31 @@
+---
+import Tile from '../game/tile.astro'
+---
+
+<main>
+</main>
+
+<script>
+	import {GameState, merge} from '../game/state'
+
+	const state: GameState = {selected: false}
+
+	document.querySelectorAll('button').forEach((button) => {
+		button.addEventListener('click', () => merge(button, state))
+	})
+</script>
+
+<style is:global>
+	body
+	{
+		background-color: #c5c6a8;
+	}
+
+	main
+	{
+		display: grid;
+		grid-template-columns: repeat(8, 100px);
+		grid-template-rows: repeat(4, 100px);
+		gap: 5px;
+	}
+</style>
