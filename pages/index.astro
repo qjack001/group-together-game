@@ -10,18 +10,16 @@ const categories = await getCategories()
 	{items.map((item) => <Tile {...item}/>)}
 </main>
 
+<div id="cats" data-list={JSON.stringify(categories)}/>
 <script>
 	import {GameState, merge} from '../game/state'
 
-	const state: GameState = {selected: false}
+	const categories = JSON.parse((document.querySelector('#cats') as HTMLElement).dataset.list)
+	const state: GameState = {selected: false, categories}
 
 	document.querySelectorAll('button').forEach((button) => {
 		button.addEventListener('click', () => merge(button, state))
 	})
-</script>
-
-<script define:vars={{categories}}>
-	const SECRET_CATEGORIES = categories
 </script>
 
 <style is:global>

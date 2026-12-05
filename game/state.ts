@@ -1,8 +1,9 @@
-import {combine, compare} from '../game/crypto'
+import {combine, compare, decryptCategoryName, SecretCategory} from '../game/crypto'
 
 export interface GameState
 {
 	selected: HTMLButtonElement | false
+	categories: SecretCategory[]
 }
 
 export function merge(button: HTMLButtonElement, state: GameState)
