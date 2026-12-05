@@ -23,7 +23,7 @@ export function getCategories()
 
 const categories =
 {
-	'colors':
+	'colours':
 	[
 		'red',
 		'orange',
