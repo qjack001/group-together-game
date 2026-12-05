@@ -68,6 +68,7 @@ const categories =
 		'13',
 		'7',
 		'17',
+		'19',
 	],
 
 	'even numbers':
