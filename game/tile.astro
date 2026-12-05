@@ -1,0 +1,94 @@
+---
+interface Props
+{
+	label: string,
+	token: string,
+}
+---
+<button
+	aria-label={Astro.props.label}
+	data-token={Astro.props.token}
+	data-count="1"
+>
+	{Astro.props.label}
+</button>
+<style>
+	button
+	{
+		--light: #f0f0ee;
+		--dark: #181a1c;
+		--background: var(--light);
+		--foreground: var(--dark);
+
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: none;
+		padding: 2ch;
+		box-sizing: border-box;
+		margin: 0;
+		box-shadow: none;
+		outline: none;
+		background: transparent;
+		width: 100px;
+		height: 100px;
+		cursor: pointer;
+
+		color: var(--foreground);
+		font-family: system-ui, -apple-system, sans-serif;
+		font-weight: bold;
+		text-transform: uppercase;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		text-rendering: optimizeLegibility;
+		font-size: 14px;
+
+		overflow: hidden;
+		inset: 3px;
+	}
+
+	button:hover,
+	button:focus-visible
+	{
+		
+	}
+
+	button:global(.selected)
+	{
+		--foreground: var(--light);
+		--background: var(--dark);
+	}
+
+	button:global(.removed)
+	{
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	button::before,
+	button::after
+	{
+		content: "";
+		position: absolute;
+		pointer-events: none;
+		z-index: -1;
+	}
+
+	button::before
+	{
+		inset: 0;
+		border-radius: 12px;
+		background: conic-gradient(
+			var(--dark) calc((attr(data-count type(<integer>)) - 1) / 7 * 100%),
+			var(--light) 0
+		);
+	}
+
+	button::after
+	{
+		inset: 3px;
+		border-radius: 9px;
+		background: var(--background);
+	}
+</style>
