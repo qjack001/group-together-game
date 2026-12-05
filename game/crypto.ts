@@ -209,9 +209,8 @@ export async function decryptCategoryName(envelope: {iv: string, ciphertext: str
  */
 async function deriveCategoryKey(items: string[])
 {
-	const itemData = encoder.encode(JSON.stringify([...items].sort((a, b) =>
-		a < b ? -1 : a > b ? 1 : 0
-	)))
+	const itemData = encoder.encode(JSON.stringify([...items]
+		.sort((a, b) => (a < b) ? -1 : (a > b) ? 1 : 0)))
 
 	// SHA-256 produces a deterministic digest of the sorted labels
 	const digest = await crypto.subtle.digest('SHA-256', itemData)
