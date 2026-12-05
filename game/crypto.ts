@@ -161,6 +161,8 @@ function fromBase64(value: string)
 }
 
 
+export type SecretCategory = {iv: string, ciphertext: string}
+
 /**
  * Encrypt a category name using a collection of item labels. The resulting envelope
  * can be decrypted by supplying the same collection of labels in any order.
@@ -184,7 +186,7 @@ export async function encryptCategoryName(name: string, items: string[])
 /**
  * Attempt to decrypt a category name using a collection of item labels.
  */
-export async function decryptCategoryName(envelope: {iv: string, ciphertext: string}, items: string[])
+export async function decryptCategoryName(envelope: SecretCategory, items: string[])
 {
 	try
 	{
@@ -210,6 +212,7 @@ export async function decryptCategoryName(envelope: {iv: string, ciphertext: str
 async function deriveCategoryKey(items: string[])
 {
 	const itemData = encoder.encode(JSON.stringify([...items]
+		.map((label) => label.trim().toLowerCase())
 		.sort((a, b) => (a < b) ? -1 : (a > b) ? 1 : 0)))
 
 	// SHA-256 produces a deterministic digest of the sorted labels
