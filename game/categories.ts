@@ -1,6 +1,6 @@
-import {encrypt, CategoryKey} from '../game/crypto'
+import {encrypt, CategoryKey, encryptCategoryName} from '../game/crypto'
 
-export function getCategories()
+export function getItems()
 {
 	return (Object.entries(categories) as [string, string[]][])
 		.map(([_name, items]) => {
@@ -13,6 +13,12 @@ export function getCategories()
 		})
 		.flat(1)
 		.sort(() => Math.random() - 0.5)
+}
+
+export function getCategories()
+{
+	return Promise.all(Object.entries(categories)
+		.map(([name, items]) => encryptCategoryName(name, items)))
 }
 
 const categories =

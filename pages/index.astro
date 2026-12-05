@@ -1,10 +1,13 @@
 ---
 import Tile from '../game/tile.astro'
-import {getCategories} from '../game/categories'
+import {getCategories, getItems} from '../game/categories'
+
+const items = getItems()
+const categories = await getCategories()
 ---
 
 <main>
-	{getCategories().map((item) => <Tile {...item}/>)}
+	{items.map((item) => <Tile {...item}/>)}
 </main>
 
 <script>
@@ -15,6 +18,10 @@ import {getCategories} from '../game/categories'
 	document.querySelectorAll('button').forEach((button) => {
 		button.addEventListener('click', () => merge(button, state))
 	})
+</script>
+
+<script define:vars={{categories}}>
+	const SECRET_CATEGORIES = categories
 </script>
 
 <style is:global>
